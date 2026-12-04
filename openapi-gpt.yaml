@@ -1,0 +1,260 @@
+openapi: 3.1.0
+info:
+  title: GREENDASORTE Sports Results API
+  version: 1.0.0
+  description: >-
+    Consulta jogos, partidas ao vivo, resultados finalizados e detalhes
+    fornecidos pela SportsAPI através do servidor GREENDASORTE. Os dados
+    dependem da cobertura e do plano ativo da SportsAPI. Horários devem ser
+    convertidos para America/Sao_Paulo antes de exibir ao usuário.
+servers:
+  - url: https://green-da-sorte-2.onrender.com
+    description: Servidor Render do GREEN DA SORTE
+paths:
+  /api/sportsapi/games/live:
+    get:
+      operationId: consultarPartidasAoVivo
+      summary: Consultar partidas ao vivo
+      description: Retorna partidas que a SportsAPI classifica como live. Não invente minuto, placar ou estatísticas ausentes.
+      parameters:
+        - name: sports
+          in: query
+          required: false
+          schema:
+            type: string
+            example: all
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: Partidas ao vivo retornadas pela SportsAPI
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "503":
+          description: Chave da SportsAPI não configurada no Render
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/sportsapi/games/filter:
+    get:
+      operationId: consultarJogosEResultados
+      summary: Consultar agenda, jogos ao vivo e resultados
+      description: >-
+        Use status=finished para resultados finais, status=live para jogos ao
+        vivo, status=scheduled para próximos jogos. Use date para um dia ou
+        from e to para intervalo. Respeite a paginação usando limit e offset.
+      parameters:
+        - name: sport
+          in: query
+          required: false
+          schema:
+            type: string
+            default: football
+        - name: date
+          in: query
+          required: false
+          description: Dia no formato YYYY-MM-DD. Use date OU from/to.
+          schema:
+            type: string
+            format: date
+        - name: from
+          in: query
+          required: false
+          description: Início do intervalo YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: Fim do intervalo YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [live, scheduled, finished, postponed, cancelled]
+        - name: statusIn
+          in: query
+          required: false
+          description: Lista de status separada por vírgula.
+          schema:
+            type: string
+            example: live,finished,scheduled
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: competition
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: team
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: hasScore
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: hasLiveClock
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [startTime, homeScore, awayScore, totalScore]
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Jogos e resultados paginados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Chave da SportsAPI não configurada no Render
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/sportsapi/games/{id}/details:
+    get:
+      operationId: consultarDetalhesDaPartida
+      summary: Consultar detalhes de uma partida
+      description: Retorna detalhes e estatísticas quando fornecidos pelo provedor e cobertos pelo plano.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: sport
+          in: query
+          required: false
+          schema:
+            type: string
+            default: football
+      responses:
+        "200":
+          description: Detalhes da partida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "403":
+          description: Pacote de estatísticas/odds pode não estar habilitado no plano
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    ApiResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        matches:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              id:
+                type: string
+              status:
+                type: string
+                enum: [scheduled, live, finished, postponed, cancelled]
+              startTime:
+                type: integer
+                description: Unix timestamp em milissegundos UTC
+              gameTimeDisplay:
+                type: string
+              homeScore:
+                type: [integer, "null"]
+              awayScore:
+                type: [integer, "null"]
+              homeTeam:
+                type: object
+                additionalProperties: true
+              awayTeam:
+                type: object
+                additionalProperties: true
+              league:
+                type: object
+                additionalProperties: true
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        pagination:
+          type: object
+          additionalProperties: true
+    ErrorResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        error:
+          type: string
+        provider:
+          type: string
+        providerStatus:
+          type: integer

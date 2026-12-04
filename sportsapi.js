@@ -106,7 +106,7 @@ function queryString(query, allowed) {
 
 // Somente parâmetros descritos na documentação pública da SportsAPI.
 const GAME_FILTERS = [
-  "sport", "date", "q", "status", "statusIn", "matchId", "competitionId",
+  "sport", "date", "from", "to", "sports", "q", "status", "statusIn", "matchId", "competitionId",
   "teamId", "homeTeamId", "awayTeamId", "competition", "league", "region",
   "team", "homeTeam", "awayTeam", "venue", "city", "tvNetwork",
   "stage", "round", "roundNumber", "eventType", "startsAfter", "startsBefore",
@@ -136,6 +136,11 @@ router.get("/games", async (req, res) => {
   }
   const qs = queryString(req.query, ["sport", "date", "competition", "region", "team", "status", "limit", "offset"]);
   return requestProvider("/games" + (qs ? "?" + qs : ""), res, DEFAULT_TTL);
+});
+
+router.get("/games/live", async (req, res) => {
+  const qs = queryString(req.query, ["sports", "limit", "offset"]);
+  return requestProvider("/games/live" + (qs ? "?" + qs : ""), res, DEFAULT_TTL);
 });
 
 router.get("/games/filter", async (req, res) => {
